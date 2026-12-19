@@ -1,4 +1,19 @@
-# Release verification — November 18, 2026
+﻿# Windows release verification - December 19, 2026
+
+The local Windows build passed 24 backend tests and the frontend production
+build. Both the full npm audit and pip-audit of requirements-release.txt
+reported no known vulnerabilities on this run.
+
+The extracted ZIP passed the live checks described below. The recovery test
+also submitted a background upload, took the original test database offline
+after backup, and compared the restored run's CSV byte for byte with the
+original. This covers SQLite with local background jobs and external AI off.
+
+Before deployment, verify HTTPS, network access, representative simulator
+logs, expected load and recovery objectives in the destination environment.
+See [PRODUCTION.md](PRODUCTION.md).
+
+## Previous CI results from November 18, 2026
 
 DebugIQ's supported Windows installation is ready for self-hosted delivery
 without Docker. The ZIP includes the built dashboard, backend, pinned dependencies,
@@ -18,7 +33,7 @@ operator tools, installation guide, and a file checksum manifest.
 See the [Windows acceptance run](https://github.com/Dharaneeshsl/DebugIQ/actions/runs/44329536373)
 and [PRODUCTION.md](PRODUCTION.md) for the installation and operations guide.
 
-The full frontend audit flagged a build-tool dependency advisory in `picomatch`.
+The November frontend audit flagged a build-tool dependency advisory in `picomatch`.
 No patched version was published when checked. Deploy from the prebuilt ZIP to
 avoid using the frontend build tools on the production host.
 [Build-tool advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)

@@ -5,8 +5,8 @@ $outputs = Join-Path $root "outputs"
 $staging = Join-Path $outputs ("release-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 $files = @("README.md", "PRODUCTION.md", "RELEASE_STATUS.md", "backend/.env.example", "frontend/.env.example", "frontend/package.json", "frontend/package-lock.json", "frontend/index.html", "frontend/vite.config.js", "frontend/tailwind.config.cjs", "frontend/postcss.config.cjs", "data/demo.txt")
-foreach ($folder in @("backend", "frontend/src", "frontend/public", "frontend/dist", "scripts")) {
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root $folder) -Recurse -File) {
+foreach ($folder in @("backend", "backend/ml", "backend/nlp", "backend/services", "backend/tests", "frontend/src", "frontend/src/api", "frontend/src/components", "frontend/public", "frontend/dist", "frontend/dist/assets", "scripts")) {
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root $folder) -File) {
         $relative = $file.FullName.Substring($root.Length + 1)
         if ($relative -match '(^|\\)(__pycache__|data|node_modules|\.venv)(\\|$)') { continue }
         if ($file.Extension -in @(".py", ".jsx", ".js", ".css", ".html", ".png", ".svg", ".ps1") -or $file.Name -like "requirements*.txt") { $files += $relative }

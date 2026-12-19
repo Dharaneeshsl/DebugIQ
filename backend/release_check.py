@@ -6,6 +6,8 @@ from dotenv import dotenv_values
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run release checks without Python optimization so assertions are enabled")
     parser = argparse.ArgumentParser()
     parser.add_argument("--env", required=True)
     parser.add_argument("--url", default="http://127.0.0.1:8000")

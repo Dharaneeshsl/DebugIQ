@@ -71,6 +71,41 @@ def serve(root, env, configuration):
                 process.wait(timeout=10)
 
 
+def check_saved_run(url, options, saved=None):
+    with httpx.Client(base_url=url, timeout=60, trust_env=False) as client:
+        token = client.post("/api/token", data={
+            "username": options["DEBUGIQ_ADMIN_USERNAME"],
+            "password": options["DEBUGIQ_ADMIN_PASSWORD"],
+        }).raise_for_status()
+        client.headers["Authorization"] = "Bearer " + token.json()["access_token"]
+        if saved is None:
+            log = "[12:00:00.100] ERROR CPU line 10 UVM_ERROR: restore timeout\n"
+            job = client.post("/api/upload-async", files={"file": ("restore.log", log)}).raise_for_status()
+            job_id = job.json()["job_id"]
+            for _ in range(30):
+                status = client.get(f"/api/job-status/{job_id}").raise_for_status().json()
+                if status["status"] == "completed":
+                    break
+                if status["status"] == "failed":
+                    raise RuntimeError(status["error"])
+                time.sleep(1)
+            else:
+                raise TimeoutError("Background upload did not finish")
+            run_id = status["run_id"]
+        else:
+            run_id, expected = saved
+        dashboard = client.get(f"/api/dashboard/{run_id}").raise_for_status().json()
+        report = client.get(f"/api/report/{run_id}").raise_for_status().content
+        if dashboard["total_failures"] != 1 or not report:
+            raise ValueError("Missing analysis for recovery test")
+        if saved is not None:
+            if report != expected:
+                raise ValueError("Restored CSV differs from original")
+            client.delete(f"/api/run/{run_id}").raise_for_status()
+        client.post("/api/logout").raise_for_status()
+        return run_id, report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
@@ -93,12 +128,16 @@ def main():
         backup = database.with_name("acceptance-backup.sqlite3")
         with serve(root, env, configuration) as url:
             run("backend/release_check.py", "--env", str(configuration), "--url", url)
+            saved = check_saved_run(url, options)
             run("backend/backup_store.py", str(database), str(backup))
 
+        # Prevent an accidental fallback to the original database from passing recovery.
+        database.rename(database.with_suffix(".offline"))
         restored = database.with_name("acceptance-restore.sqlite3")
         run("backend/backup_store.py", str(backup), str(restored))
         env["DEBUGIQ_SQLITE_PATH"] = str(restored)
         with serve(root, env, configuration) as url:
+            check_saved_run(url, options, saved)
             run("backend/release_check.py", "--env", str(configuration), "--url", url)
     print("Verified the archive and completed production acceptance before and after database restore.")
 
